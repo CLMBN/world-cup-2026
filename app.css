@@ -484,3 +484,4 @@ main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.5rem; display: flex
 }
 .dino-egg:hover, .dino-egg:focus-visible { transform: scale(1.6) rotate(-8deg); }
 .time-egg:hover, .time-egg:focus-visible { transform: scale(1.6) rotate(8deg); }
+.cat-egg:hover, .cat-egg:focus-visible { transform: scale(1.6) rotate(-8deg); }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="space" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a1f6b"/>
+      <stop offset="1" stop-color="#160a2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#space)"/>
+  <circle cx="90" cy="80" r="4" fill="#fff"/>
+  <circle cx="420" cy="60" r="3" fill="#fff"/>
+  <circle cx="440" cy="160" r="5" fill="#ffd23f"/>
+  <circle cx="70" cy="220" r="3" fill="#fff"/>
+  <circle cx="60" cy="420" r="4" fill="#fff"/>
+  <circle cx="450" cy="440" r="3" fill="#fff"/>
+  <text x="256" y="330" font-size="260" text-anchor="middle" dominant-baseline="middle">🐱‍🚀</text>
+</svg>

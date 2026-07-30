@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Whiskers and Wormholes 🐱✨</title>
+<meta name="description" content="A wizard cat's magic broom broke while flying through space! Help her collect stardust from silly planets to fix it and fly home." />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#2a1a4a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Whiskers" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ════════════════ STARDUST HUD (shown on every screen after start) ════════════════ -->
+  <div id="hud" class="hud hidden">
+    <span class="hud-star">✨</span>
+    <span id="hud-count">0</span>
+    <span class="hud-label">Stardust</span>
+  </div>
+
+  <!-- ════════════════ START SCREEN ════════════════ -->
+  <section id="screen-start" class="screen active">
+    <div class="stars-bg"></div>
+    <h1 class="title">Whiskers &amp; Wormholes</h1>
+    <p class="subtitle">A wizard cat's broom broke in space! 🧹💥</p>
+    <div class="cat-hero">🐱‍🚀</div>
+    <p class="intro-line">Help her collect stardust from silly planets to fix it and fly home!</p>
+
+    <div class="panel">
+      <p class="field-label">What's her name?</p>
+      <input id="name-input" class="name-input" type="text" maxlength="14" placeholder="Whiskers" autocomplete="off" />
+      <button id="btn-start" class="big-btn">Blast off! 🚀</button>
+    </div>
+  </section>
+
+  <!-- ════════════════ HUB / SPACE MAP ════════════════ -->
+  <section id="screen-hub" class="screen">
+    <div class="stars-bg"></div>
+    <h2 class="hub-title"><span id="hub-cat-name">Whiskers</span>'s Journey</h2>
+    <p class="hub-sub">Visit each planet and collect stardust ✨</p>
+
+    <div class="planet-map">
+      <button class="planet-btn" id="planet-baking" data-planet="baking">
+        <span class="planet-emoji">🍰</span>
+        <span class="planet-name">Baking Kingdom</span>
+        <span class="planet-status" id="status-baking">Not visited</span>
+      </button>
+      <button class="planet-btn" id="planet-maze" data-planet="maze">
+        <span class="planet-emoji">🌊</span>
+        <span class="planet-name">Underwater Maze</span>
+        <span class="planet-status" id="status-maze">Not visited</span>
+      </button>
+      <button class="planet-btn" id="planet-memory" data-planet="memory">
+        <span class="planet-emoji">🎮</span>
+        <span class="planet-name">Memory Planet</span>
+        <span class="planet-status" id="status-memory">Not visited</span>
+      </button>
+    </div>
+
+    <button id="btn-fix-broom" class="big-btn broom-btn hidden">🧹✨ Fix the Broom &amp; Fly Home!</button>
+
+    <!-- floating hamster sidekick -->
+    <div id="hamster" class="hamster hidden">🐹</div>
+    <div id="hub-msg" class="hub-msg"></div>
+  </section>
+
+  <!-- ════════════════ PLANET 1: BAKING KINGDOM ════════════════ -->
+  <section id="screen-baking" class="screen">
+    <button class="back-btn" data-back>← Space</button>
+    <h2 class="planet-title">🍰 The Baking Kingdom</h2>
+    <p class="planet-story" id="baking-story">
+      The royal chef vanished! The Cat King &amp; Queen need YOU to bake the royal dish.
+      Tap the steps in the right order: <strong id="baking-recipe-line"></strong>
+    </p>
+
+    <div class="baking-scene">
+      <div class="royal-pair">👑🐱 <span class="crown-gap"></span> 🐱👑</div>
+      <div id="baking-oven" class="oven">🥣</div>
+    </div>
+
+    <div class="step-grid" id="step-grid"></div>
+    <div class="baking-msg" id="baking-msg"></div>
+  </section>
+
+  <!-- ════════════════ PLANET 2: UNDERWATER MAZE ════════════════ -->
+  <section id="screen-maze" class="screen">
+    <button class="back-btn" data-back>← Space</button>
+    <h2 class="planet-title">🌊 The Underwater Maze</h2>
+    <p class="planet-story">Swim through the maze to the treasure. A grumpy guardian blocks the way — maybe a spell will help... somehow.</p>
+
+    <div class="maze-wrap">
+      <div id="maze-grid" class="maze-grid"></div>
+    </div>
+
+    <div class="maze-controls">
+      <div class="dpad">
+        <button class="dpad-btn dpad-up" data-dir="up">⬆️</button>
+        <div class="dpad-mid">
+          <button class="dpad-btn dpad-left" data-dir="left">⬅️</button>
+          <button class="dpad-btn dpad-right" data-dir="right">➡️</button>
+        </div>
+        <button class="dpad-btn dpad-down" data-dir="down">⬇️</button>
+      </div>
+      <button id="maze-spell-btn" class="spell-btn">✨ Cast Spell</button>
+    </div>
+    <div class="maze-msg" id="maze-msg"></div>
+  </section>
+
+  <!-- ════════════════ PLANET 3: MEMORY PLANET ════════════════ -->
+  <section id="screen-memory" class="screen">
+    <button class="back-btn" data-back>← Space</button>
+    <h2 class="planet-title">🎮 Memory Planet</h2>
+    <p class="planet-story">Watch the paw sequence, then repeat it! Clear all 4 levels for a big reward.</p>
+
+    <div class="memory-level" id="memory-level">Level 1 of 4</div>
+
+    <div class="simon-grid" id="simon-grid">
+      <button class="simon-btn simon-0" data-idx="0">🐾</button>
+      <button class="simon-btn simon-1" data-idx="1">🐟</button>
+      <button class="simon-btn simon-2" data-idx="2">🧶</button>
+      <button class="simon-btn simon-3" data-idx="3">🐭</button>
+    </div>
+
+    <button id="memory-start-btn" class="big-btn">Watch the Sequence 👀</button>
+    <div class="memory-msg" id="memory-msg"></div>
+  </section>
+
+  <!-- ════════════════ WIN SCREEN ════════════════ -->
+  <section id="screen-win" class="screen">
+    <div class="stars-bg"></div>
+    <div class="win-cat">🧹✨🐱</div>
+    <h2 class="win-title">The Broom is Fixed!</h2>
+    <p class="win-line" id="win-line">Whiskers collected enough stardust and is flying home!</p>
+    <p class="win-line">Thanks for playing, wizard helper. 💫</p>
+    <button id="btn-play-again" class="big-btn">Play Again</button>
+  </section>
+
+</div>
+
+<!-- floating fx layer for spell sparkles / confetti -->
+<div id="fx-layer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

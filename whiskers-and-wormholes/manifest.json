@@ -1,0 +1,18 @@
+{
+  "name": "Whiskers and Wormholes",
+  "short_name": "Whiskers",
+  "description": "A wizard cat's magic broom broke while flying through space! Help her collect stardust from silly planets to fix it and fly home.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a1030",
+  "theme_color": "#2a1a4a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
