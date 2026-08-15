@@ -44,11 +44,45 @@ html, body {
     radial-gradient(circle at 85% 35%, #6b1a1a 0%, rgba(107,26,26,0) 45%),
     linear-gradient(180deg, #3a1322 0%, #2a1020 60%, #401418 100%);
 }
+#scene::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 88% 68%, rgba(255,90,30,.35), transparent 55%);
+  animation: lava-pulse 3.2s ease-in-out infinite;
+}
+@keyframes lava-pulse { 0%,100%{ opacity:.5;} 50%{ opacity:1;} }
+#scene.shake { animation: scene-shake .35s; }
+@keyframes scene-shake {
+  0%,100% { transform: translate(0,0); }
+  20% { transform: translate(-6px,3px); }
+  40% { transform: translate(5px,-4px); }
+  60% { transform: translate(-4px,2px); }
+  80% { transform: translate(3px,-2px); }
+}
 .ground {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 16%;
+  position: absolute; left: 0; right: 0; bottom: 0; height: 16%; z-index: 1;
   background: linear-gradient(180deg, #5a2018, #3a1410);
   box-shadow: inset 0 4px 0 rgba(255,120,60,.18);
 }
+
+/* ambient embers drifting up from the ground */
+#embers { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.ember {
+  position: absolute; bottom: -10px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,205,130,.95) 0%, rgba(255,120,40,.65) 55%, rgba(255,80,20,0) 75%);
+  box-shadow: 0 0 6px rgba(255,140,60,.8);
+  animation: ember-rise linear infinite;
+}
+@keyframes ember-rise {
+  0%   { transform: translate(0,0) scale(1); opacity: 0; }
+  12%  { opacity: .9; }
+  100% { transform: translate(var(--dx), -115%) scale(.3); opacity: 0; }
+}
+
+/* torch glow at the edges of the arena */
+.torch { position: absolute; top: 0; bottom: 0; width: 24%; z-index: 1; pointer-events: none; animation: torch-flicker 2.4s ease-in-out infinite; }
+.torch.tleft  { left: 0; background: radial-gradient(ellipse at left, rgba(255,140,50,.22), transparent 70%); }
+.torch.tright { right: 0; background: radial-gradient(ellipse at right, rgba(255,90,40,.22), transparent 70%); animation-delay: .8s; }
+@keyframes torch-flicker { 0%,100%{ opacity:.65;} 50%{ opacity:1;} }
 
 /* dragon (fixed on the right, bobbing) */
 #dragon {
@@ -57,13 +91,61 @@ html, body {
   z-index: 3;
 }
 .dsprite {
+  position: relative;
   font-size: 5.4rem; line-height: 1;
   filter: drop-shadow(0 6px 6px rgba(0,0,0,.45));
   animation: boss-bob 2.6s ease-in-out infinite;
 }
-@keyframes boss-bob { 0%,100%{ transform: translateY(0) scaleX(-1);} 50%{ transform: translateY(-10px) scaleX(-1);} }
+/* wing-flap flutter blended into the idle bob */
+@keyframes boss-bob {
+  0%,100% { transform: translateY(0)    scaleX(-1) rotate(0deg); }
+  25%     { transform: translateY(-4px) scaleX(-1) rotate(-3deg); }
+  50%     { transform: translateY(-10px) scaleX(-1) rotate(0deg); }
+  75%     { transform: translateY(-4px) scaleX(-1) rotate(3deg); }
+}
+/* glowing eyes, riding along with whatever transform the sprite has */
+.dsprite::after {
+  content: ""; position: absolute; right: 16%; top: 32%; width: 8px; height: 8px;
+  border-radius: 50%; background: #ffe14d;
+  box-shadow: 0 0 8px 3px rgba(255,220,80,.9), 0 0 14px 5px rgba(255,140,40,.6);
+  animation: eye-pulse 1.8s ease-in-out infinite;
+}
+@keyframes eye-pulse { 0%,100%{ opacity:.55; transform: scale(.85);} 50%{ opacity:1; transform: scale(1);} }
+#dragon.beaten .dsprite::after { display: none; }
+
+/* windup telegraph just before a fireball is thrown */
+#dragon.charge .dsprite { animation: boss-charge .22s ease; }
+@keyframes boss-charge {
+  0%   { transform: translateY(0) scaleX(-1) scale(1); }
+  50%  { transform: translateY(-4px) scaleX(-1) scale(1.15); filter: brightness(1.3); }
+  100% { transform: translateY(0) scaleX(-1) scale(1); }
+}
+#dragon.charge .dsprite::after,
+#dragon.attack .dsprite::after {
+  animation: eye-flare .3s ease;
+}
+@keyframes eye-flare {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.7); box-shadow: 0 0 14px 6px rgba(255,255,140,1), 0 0 26px 10px rgba(255,140,40,.9); }
+  100% { transform: scale(1); }
+}
+
 #dragon.attack .dsprite { animation: boss-lunge .3s ease; }
 @keyframes boss-lunge { 0%,100%{ transform: translateY(0) scaleX(-1);} 50%{ transform: translate(-12px,2px) scaleX(-1) scale(1.08);} }
+
+/* hurt flinch when the flame connects */
+#dragon.hurt .dsprite {
+  animation: dragon-hurt .5s ease;
+  filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)) brightness(1.7) saturate(0);
+}
+@keyframes dragon-hurt {
+  0%,100% { transform: translateY(0) scaleX(-1) rotate(0deg); }
+  20%     { transform: translate(8px,-4px) scaleX(-1) rotate(-4deg); }
+  40%     { transform: translate(-8px,2px) scaleX(-1) rotate(4deg); }
+  60%     { transform: translate(6px,-2px) scaleX(-1) rotate(-3deg); }
+  80%     { transform: translate(-4px,1px) scaleX(-1) rotate(2deg); }
+}
+
 #dragon.beaten .dsprite { animation: none; transform: none; font-size: 4.6rem; }
 
 /* Felix the chicken-knight (player) */
@@ -102,9 +184,27 @@ html, body {
 .fireball {
   position: absolute; left: 0; top: 0;
   font-size: 2rem; line-height: 1; z-index: 2;
-  filter: drop-shadow(0 0 6px rgba(255,140,40,.8));
+  filter: drop-shadow(0 0 6px rgba(255,140,40,.8)) drop-shadow(0 0 14px rgba(255,90,20,.4));
   will-change: transform;
 }
+
+/* impact particles: explosions, flame-hit sparks, chicken-leg poof */
+.spark {
+  position: absolute; z-index: 6; border-radius: 50%;
+  box-shadow: 0 0 6px rgba(255,150,60,.85); pointer-events: none;
+}
+.burst-emoji {
+  position: absolute; z-index: 6; font-size: 1.1rem; pointer-events: none;
+}
+
+/* scorch mark left behind on a hit */
+.scorch {
+  position: absolute; z-index: 1; width: 70px; height: 26px; border-radius: 50%;
+  transform: translate(-50%,-50%); pointer-events: none;
+  background: radial-gradient(ellipse, rgba(20,8,6,.55) 0%, rgba(20,8,6,.25) 55%, transparent 75%);
+  animation: scorch-fade 2.6s ease forwards;
+}
+@keyframes scorch-fade { 0%{ opacity:1;} 80%{ opacity:.8;} 100%{ opacity:0;} }
 
 /* flamethrower beam */
 .flame {
@@ -124,6 +224,18 @@ html, body {
 }
 .hitflash.show { animation: flash .4s ease; }
 @keyframes flash { 0%{opacity:.7;} 100%{opacity:0;} }
+.hitflash.win { background: rgba(255,205,90,.65); }
+
+/* win-sequence confetti */
+#confetti { position: absolute; inset: 0; z-index: 21; pointer-events: none; overflow: hidden; }
+.confetti-piece {
+  position: absolute; top: -14px; width: 9px; height: 14px; opacity: .95;
+  animation: confetti-fall linear forwards;
+}
+@keyframes confetti-fall {
+  0%   { transform: translate(0,0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--drift), 108vh) rotate(var(--rot)); opacity: .9; }
+}
 
 /* ════════ HUD / controls ════════ */
 #bhud {

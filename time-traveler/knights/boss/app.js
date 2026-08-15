@@ -31,6 +31,8 @@ const think    = document.getElementById("think");
 const thinkText= document.getElementById("think-text");
 const hitflash = document.getElementById("hitflash");
 const winEl    = document.getElementById("win");
+const embersEl = document.getElementById("embers");
+const confettiEl = document.getElementById("confetti");
 
 const FELIX = 64;          // felix box size
 const SPEED = 320;         // felix move speed (px/s)
@@ -57,6 +59,8 @@ let cdTimer = null;
 let invuln = 0;            // seconds of no-collision after a hit
 let spawnT = 0;
 let lastT = 0;
+let chargeShown = false;   // has the windup telegraph fired for this spawn cycle?
+const CHARGE_LEAD = 0.18;  // seconds of windup shown before a fireball spawns
 
 const sz = () => { const r = scene.getBoundingClientRect(); return { w: r.width, h: r.height }; };
 const rel = (el) => {
@@ -73,6 +77,83 @@ function placeFelix() {
 
 function showThought(t) { thinkText.textContent = t; think.classList.add("show"); }
 
+// ---------- visual fx helpers ----------
+function initEmbers() {
+  if (!embersEl) return;
+  for (let i = 0; i < 16; i++) {
+    const el = document.createElement("div");
+    el.className = "ember";
+    const size = 3 + Math.random() * 4;
+    el.style.width = el.style.height = size + "px";
+    el.style.left = (Math.random() * 100) + "%";
+    el.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
+    el.style.animationDuration = (4 + Math.random() * 5) + "s";
+    el.style.animationDelay = (Math.random() * 6) + "s";
+    embersEl.appendChild(el);
+  }
+}
+
+function shakeScreen() {
+  scene.classList.remove("shake"); void scene.offsetWidth; scene.classList.add("shake");
+}
+
+function spawnBurst(x, y, opts = {}) {
+  const { count = 12, spread = 70, size = 8, duration = 550, emoji = null,
+          colors = ["#ffb347", "#ff5b3d", "#ffe14d"] } = opts;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("div");
+    const ang = (Math.PI * 2 * i) / count + (Math.random() * 0.6 - 0.3);
+    const dist = spread * (0.5 + Math.random() * 0.6);
+    const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
+    if (emoji) {
+      el.className = "burst-emoji";
+      el.textContent = emoji;
+    } else {
+      el.className = "spark";
+      el.style.background = colors[i % colors.length];
+      el.style.width = el.style.height = size + "px";
+    }
+    el.style.left = x + "px"; el.style.top = y + "px";
+    scene.appendChild(el);
+    el.animate(
+      [{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.2)`, opacity: 0 }],
+      { duration: duration + Math.random() * 150, easing: "cubic-bezier(.2,.7,.3,1)" }
+    ).onfinish = () => el.remove();
+  }
+}
+
+function spawnScorch(x, y) {
+  const el = document.createElement("div");
+  el.className = "scorch";
+  el.style.left = x + "px"; el.style.top = y + "px";
+  scene.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function spawnConfetti(n = 70) {
+  if (!confettiEl) return;
+  const colors = ["#ff5b3d", "#ffb347", "#ffe14d", "#4ade80", "#38bdf8", "#c084fc", "#f472b6"];
+  const { w } = sz();
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div");
+    el.className = "confetti-piece";
+    const startX = Math.random() * w;
+    const drift = Math.random() * 140 - 70;
+    const rot = Math.random() * 720 - 360;
+    const dur = 1800 + Math.random() * 1400;
+    const delay = Math.random() * 500;
+    el.style.left = startX + "px";
+    el.style.background = colors[i % colors.length];
+    el.style.setProperty("--drift", drift + "px");
+    el.style.setProperty("--rot", rot + "deg");
+    el.style.animationDuration = dur + "ms";
+    el.style.animationDelay = delay + "ms";
+    confettiEl.appendChild(el);
+    setTimeout(() => el.remove(), dur + delay + 200);
+  }
+}
+
 // ---------- level (re)start ----------
 function resetLevel(firstTime) {
   const { w, h } = sz();
@@ -86,8 +167,10 @@ function resetLevel(firstTime) {
   flameCd = false; clearTimeout(cdTimer);
   invuln = firstTime ? 1.0 : 1.4;
   spawnT = 0.8;
+  chargeShown = false;
+  dragonEl.classList.remove("charge");
   if (!firstTime) {
-    hitflash.classList.remove("show"); void hitflash.offsetWidth; hitflash.classList.add("show");
+    hitflash.classList.remove("show", "win"); void hitflash.offsetWidth; hitflash.classList.add("show");
     felixEl.classList.remove("hit"); void felixEl.offsetWidth; felixEl.classList.add("hit");
     hint.textContent = "Ouch! 🔥 Start again!";
     setTimeout(() => { if (playing && !defeated) hint.textContent = HINT; }, 1100);
@@ -102,7 +185,7 @@ function newGame() {
   think.classList.remove("show");
   winEl.classList.remove("show");
   flameEl.classList.remove("on");
-  dragonEl.classList.remove("beaten", "attack");
+  dragonEl.classList.remove("beaten", "attack", "charge", "hurt");
   dsprite.textContent = "🐉";
   hint.textContent = HINT;
   sub.textContent = "Dodge the fireballs & flame the dragon!";
@@ -139,7 +222,13 @@ function updateFireballs(dt) {
     }
     // collision
     if (invuln <= 0 && !defeated) {
-      if (Math.hypot(b.x - fcx, b.y - fcy) < C.hitR) { resetLevel(false); return; }
+      if (Math.hypot(b.x - fcx, b.y - fcy) < C.hitR) {
+        spawnBurst(b.x, b.y, { count: 12 });
+        spawnScorch(fcx, fy + FELIX - 6);
+        shakeScreen();
+        resetLevel(false);
+        return;
+      }
     }
   }
 }
@@ -191,11 +280,20 @@ function defeatDragon() {
   balls.forEach(b => b.el.remove()); balls = [];
   hint.textContent = "🔥🔥🔥";
 
+  // flame connects: flinch + spark burst + screen shake
+  const dhit = rel(dragonEl);
+  dragonEl.classList.add("hurt");
+  spawnBurst(dhit.cx, dhit.cy, { count: 18 });
+  shakeScreen();
+
   // dragon becomes a spicy chicken leg
   setTimeout(() => {
+    dragonEl.classList.remove("hurt");
     dsprite.textContent = "🍗";
     dragonEl.classList.add("beaten");
     sub.textContent = "🌶️ Spicy chicken leg!";
+    const dpoof = rel(dragonEl);
+    spawnBurst(dpoof.cx, dpoof.cy, { count: 16, emoji: "✨" });
   }, 700);
 
   // Felix eats the leg
@@ -221,7 +319,12 @@ function defeatDragon() {
   }, 1500);
 
   // win card
-  setTimeout(() => winEl.classList.add("show"), 2900);
+  setTimeout(() => {
+    winEl.classList.add("show");
+    spawnConfetti(70);
+    hitflash.classList.remove("show", "win"); void hitflash.offsetWidth;
+    hitflash.classList.add("show", "win");
+  }, 2900);
 }
 
 // ---------- main loop ----------
@@ -246,7 +349,13 @@ function loop(t) {
     }
     if (invuln > 0) invuln -= dt;
     spawnT -= dt;
+    if (!chargeShown && spawnT <= CHARGE_LEAD && invuln <= 0) {
+      dragonEl.classList.add("charge");
+      chargeShown = true;
+    }
     if (spawnT <= 0 && invuln <= 0) {
+      dragonEl.classList.remove("charge");
+      chargeShown = false;
       for (let k = 0; k < C.per; k++) spawnFireball();
       spawnT = C.spawn;
     }
@@ -299,5 +408,6 @@ window.addEventListener("resize", () => { if (playing && !defeated) { const {w,h
 // ════════════════ boot ════════════════
 const bbadge = document.getElementById("bbadge");
 if (bbadge) bbadge.textContent = DIFF_LABEL[DIFF] || "";
+initEmbers();
 newGame();
 requestAnimationFrame(loop);
